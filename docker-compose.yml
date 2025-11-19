@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: iracing_bot_db
+    environment:
+      POSTGRES_DB: iracing_bot
+      POSTGRES_USER: botuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./backups:/backups
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U botuser -d iracing_bot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          memory: 256M
+
+  bot:
+    build: ./bot
+    container_name: iracing_bot
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN}
+      IRACING_USERNAME: ${IRACING_USERNAME}
+      IRACING_PASSWORD: ${IRACING_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: iracing_bot
+      DB_USER: botuser
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - ./bot:/app
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          memory: 128M
+
+  # Automated database backups
+  postgres-backup:
+    image: prodrigestivill/postgres-backup-local:15
+    container_name: iracing_bot_backup
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: iracing_bot
+      POSTGRES_USER: botuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 3
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
