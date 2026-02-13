@@ -15,8 +15,8 @@ python-dateutil==2.9.0
 dateparser==1.2.0
 
 # HTTP Requests
-aiohttp==3.9.5
-requests==2.32.3
+aiohttp==3.13.3
+requests==2.32.4
 httpx==0.24.1
 
 # Data Processing & Visualization
@@ -27,4 +27,4 @@ seaborn==0.13.2
 Pillow==10.3.0
 
 # Security
-cryptography==42.0.8
+cryptography==44.0.1
